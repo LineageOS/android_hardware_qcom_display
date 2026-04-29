@@ -2883,6 +2883,21 @@ int32_t HWCDisplay::GetDisplayConfigGroup(DisplayConfigGroupInfo variable_config
   return -1;
 }
 
+int32_t HWCDisplay::GetDisplayConfigGroup(DisplayConfigGroupInfo variable_config, uint32_t fps) {
+  for (auto &config : variable_config_map_) {
+    DisplayConfigGroupInfo const &group_info = config.second;
+    if (type_ == kPluggable) {
+      if (group_info == variable_config && fps == config.second.fps) {
+        return INT32(config.first);
+      }
+    } else if (group_info == variable_config) {
+      return INT32(config.first);
+    }
+  }
+
+  return -1;
+}
+
 bool HWCDisplay::IsModeSwitchAllowed(uint32_t config) {
   DisplayError error = kErrorNone;
   config = GetParentConfig(config);
