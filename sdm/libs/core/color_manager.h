@@ -208,6 +208,10 @@ class ColorManagerProxy {
   snapdragoncolor::ColorMode curr_mode_;
   bool needs_update_ = false;
   std::vector<uint8_t> global_pa_cfg_;
+#ifdef PXLW_IRIS
+  void *iris_lib_handle_ = nullptr;
+  int (*iris_commit_)(PPFeaturesConfig *, int32_t) = nullptr;
+#endif
 };
 
 class ColorFeatureCheckingImpl : public FeatureInterface {
