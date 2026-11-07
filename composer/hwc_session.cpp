@@ -2739,27 +2739,13 @@ int HWCSession::CreatePrimaryDisplay() {
         }
 
 #ifdef PXLW_IRIS
-        auto *iris_feature = pxlw::IrisFeature::getInstance();
         if (iris_wrapper) {
           DisplayConfigVariableInfo var_info = {};
           uint32_t config = 0;
           (*hwc_display)->GetActiveDisplayConfig(&config);
           if (!(*hwc_display)->GetDisplayAttributesForConfig(INT(config), &var_info)) {
-            if (iris_feature->hasIris5()) {
-                reinterpret_cast<pxlw::PxlwIris5Wrapper *>(iris_wrapper)
-                    ->InitPrimaryDisplay(var_info.vsync_period_ns, var_info.x_pixels,
-                                     var_info.y_pixels);
-            } else if (iris_feature->hasIris7()) {
-                reinterpret_cast<pxlw::PxlwIris7Wrapper *>(iris_wrapper)
-                    ->InitPrimaryDisplay(var_info.vsync_period_ns, var_info.x_pixels,
-                                     var_info.y_pixels);
-            } else if (iris_feature->hasSoftIris()) {
-                reinterpret_cast<pxlw::PxlwSoftirisWrapper *>(iris_wrapper)
-                    ->InitPrimaryDisplay(var_info.vsync_period_ns, var_info.x_pixels,
-                                     var_info.y_pixels);
-            } else {
-                DLOGW("Failed to get active config for iris initialization");
-            }
+            iris_wrapper->InitPrimaryDisplay(var_info.vsync_period_ns, var_info.x_pixels,
+                                             var_info.y_pixels);
           }
         }
 #endif
