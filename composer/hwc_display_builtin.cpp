@@ -121,6 +121,10 @@ int HWCDisplayBuiltIn::Init() {
     cpu_hint_ = NULL;
   }
 
+#ifdef PXLW_IRIS
+  iris_wrapper = pxlw::PxlwIrisWrapper::GetInstance();
+#endif
+
   layer_stack_.flags.use_metadata_refresh_rate = true;
   int disable_metadata_dynfps = 0;
   HWCDebugHandler::Get()->GetProperty(DISABLE_METADATA_DYNAMIC_FPS_PROP, &disable_metadata_dynfps);
@@ -483,31 +487,13 @@ HWC2::Error HWCDisplayBuiltIn::SetColorModeWithRenderIntent(ColorMode mode, Rend
   }
 
 #ifdef PXLW_IRIS
-  DLOGI("Iris color: display=%d type=%d mode=%d intent=%d",
-        static_cast<int32_t>(id_), static_cast<int32_t>(type_),
-        static_cast<int32_t>(mode), static_cast<int32_t>(intent));
-  auto *iris_wrapper = pxlw::PxlwIrisWrapper::GetInstance();
-  auto *iris_feature = pxlw::IrisFeature::getInstance();
+  DLOGI("Iris color: display=%d type=%d mode=%d intent=%d", static_cast<int32_t>(id_),
+        static_cast<int32_t>(type_), static_cast<int32_t>(mode), static_cast<int32_t>(intent));
   if (iris_wrapper) {
-    if (iris_feature->hasIris5()) {
-        reinterpret_cast<pxlw::PxlwIris5Wrapper *>(iris_wrapper)
-          ->SetColorModeWithRenderIntent(
-              static_cast<int32_t>(id_), static_cast<int32_t>(type_),
-              static_cast<android::hardware::graphics::common::V1_2::ColorMode>(mode),
-              static_cast<android::hardware::graphics::common::V1_1::RenderIntent>(intent));
-    } else if (iris_feature->hasIris7()) {
-        reinterpret_cast<pxlw::PxlwIris7Wrapper *>(iris_wrapper)
-          ->SetColorModeWithRenderIntent(
-              static_cast<int32_t>(id_), static_cast<int32_t>(type_),
-              static_cast<android::hardware::graphics::common::V1_2::ColorMode>(mode),
-              static_cast<android::hardware::graphics::common::V1_1::RenderIntent>(intent));
-    } else if (iris_feature->hasSoftIris()) {
-        reinterpret_cast<pxlw::PxlwSoftirisWrapper *>(iris_wrapper)
-          ->SetColorModeWithRenderIntent(
-              static_cast<int32_t>(id_), static_cast<int32_t>(type_),
-              static_cast<android::hardware::graphics::common::V1_2::ColorMode>(mode),
-              static_cast<android::hardware::graphics::common::V1_1::RenderIntent>(intent));
-    }
+    iris_wrapper->SetColorModeWithRenderIntent(
+        static_cast<int32_t>(id_), static_cast<int32_t>(type_),
+        static_cast<android::hardware::graphics::common::V1_2::ColorMode>(mode),
+        static_cast<android::hardware::graphics::common::V1_1::RenderIntent>(intent));
   }
 #endif
 
@@ -1490,16 +1476,12 @@ HWC2::Error HWCDisplayBuiltIn::CommitOrPrepare(bool validate_only,
     }
 
 #ifdef PXLW_IRIS
-    if (pxlw::IrisFeature::getInstance()->hasSoftIris()) {
-      auto *iris_wrapper = pxlw::PxlwIrisWrapper::GetInstance();
-      if (iris_wrapper) {
-        // Stock defaults for wrapper outputs; -1 means no update for the second output.
-        // This integration currently ignores the returned values.
-        int out_brightness = 0, out_unknown = -1, out_unused = 0;
-        reinterpret_cast<pxlw::PxlwSoftirisWrapper *>(iris_wrapper)
-            ->BeforeCommitLayerStack(static_cast<int>(id_), static_cast<int>(type_), out_brightness,
-                                     out_unknown, out_unused);
-      }
+    if (iris_wrapper) {
+      // Stock defaults for wrapper outputs; -1 means no update for the second output.
+      // This integration currently ignores the returned values.
+      int out_brightness = 0, out_unknown = -1, out_unused = 0;
+      iris_wrapper->BeforeCommitLayerStack(static_cast<int>(id_), static_cast<int>(type_),
+                                           out_brightness, out_unknown, out_unused);
     }
 #endif
   }
