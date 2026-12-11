@@ -2067,8 +2067,26 @@ int HWCDisplay::SetActiveDisplayConfig(uint32_t config) {
     return 0;
   }
 
+  DisplayConfigVariableInfo current_info = {};
+  DisplayConfigVariableInfo new_info = {};
+  uint32_t fb_width = 0;
+  uint32_t fb_height = 0;
+  display_intf_->GetConfig(current_config, &current_info);
+  GetFrameBufferResolution(&fb_width, &fb_height);
+
   validated_ = false;
   display_intf_->SetActiveConfig(config);
+
+  // The framebuffer keeps the size of the config active at boot, so after a
+  // switch to a config of another resolution the client target and every
+  // layer would be scaled as if they still had that size. Follow the new
+  // resolution unless the framebuffer size was overridden.
+  if (fb_width == current_info.x_pixels && fb_height == current_info.y_pixels &&
+      display_intf_->GetConfig(config, &new_info) == kErrorNone &&
+      (new_info.x_pixels != fb_width || new_info.y_pixels != fb_height)) {
+    SetFrameBufferResolution(new_info.x_pixels, new_info.y_pixels);
+  }
+
   callbacks_->Refresh(id_);
 
   return 0;
