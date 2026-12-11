@@ -1895,8 +1895,27 @@ void HWCDisplay::SetSecureDisplay(bool secure_display_active) {
 }
 
 int HWCDisplay::SetActiveDisplayConfig(uint32_t config) {
+  uint32_t current_config = 0;
+  DisplayConfigVariableInfo current_info = {};
+  DisplayConfigVariableInfo fb_info = {};
+  bool follow_resolution =
+      display_intf_->GetActiveConfig(&current_config) == kErrorNone &&
+      current_config != config &&
+      display_intf_->GetConfig(current_config, &current_info) == kErrorNone &&
+      display_intf_->GetFrameBufferConfig(&fb_info) == kErrorNone &&
+      fb_info.x_pixels == current_info.x_pixels && fb_info.y_pixels == current_info.y_pixels;
+
   int status = (display_intf_->SetActiveConfig(config) == kErrorNone) ? 0 : -1;
   validated_.reset();
+
+  // Keep the client target in sync unless the framebuffer size was overridden.
+  DisplayConfigVariableInfo new_info = {};
+  if (status == 0 && follow_resolution &&
+      display_intf_->GetConfig(config, &new_info) == kErrorNone &&
+      (new_info.x_pixels != fb_info.x_pixels || new_info.y_pixels != fb_info.y_pixels)) {
+    SetFrameBufferResolution(new_info.x_pixels, new_info.y_pixels);
+  }
+
   return status;
 }
 
