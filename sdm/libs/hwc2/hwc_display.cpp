@@ -2175,7 +2175,9 @@ int HWCDisplay::SetActiveDisplayConfig(uint32_t config) {
   }
 
   validated_ = false;
-  display_intf_->SetActiveConfig(config);
+  if (display_intf_->SetActiveConfig(config) == kErrorNone) {
+    FollowConfigResolution(current_config, config);
+  }
 
   return 0;
 }
@@ -2456,13 +2458,41 @@ void HWCDisplay::UpdateActiveConfig() {
     return;
   }
 
+  uint32_t current_config = 0;
+  display_intf_->GetActiveConfig(&current_config);
   DisplayError error = display_intf_->SetActiveConfig(pending_config_index_);
   if (error != kErrorNone) {
     DLOGI("Failed to set %d config", INT(pending_config_index_));
+  } else {
+    FollowConfigResolution(current_config, pending_config_index_);
   }
 
   // Reset pending config.
   pending_config_ = false;
+}
+
+/*
+ * The framebuffer keeps the size of the config active at boot, so after a
+ * switch to a config of another resolution the client target and every layer
+ * would be scaled as if they still had that size. Follow the new resolution
+ * unless the framebuffer size was overridden.
+ */
+void HWCDisplay::FollowConfigResolution(uint32_t old_config, uint32_t new_config) {
+  DisplayConfigVariableInfo old_info = {};
+  DisplayConfigVariableInfo new_info = {};
+  uint32_t fb_width = 0;
+  uint32_t fb_height = 0;
+
+  if (display_intf_->GetConfig(old_config, &old_info) != kErrorNone ||
+      display_intf_->GetConfig(new_config, &new_info) != kErrorNone) {
+    return;
+  }
+
+  GetFrameBufferResolution(&fb_width, &fb_height);
+  if (fb_width == old_info.x_pixels && fb_height == old_info.y_pixels &&
+      (new_info.x_pixels != fb_width || new_info.y_pixels != fb_height)) {
+    SetFrameBufferResolution(new_info.x_pixels, new_info.y_pixels);
+  }
 }
 
 int32_t HWCDisplay::GetDisplayConfigGroupId(const DisplayConfigGroupInfo &variable_config) {
@@ -2662,6 +2692,8 @@ HWC2::Error HWCDisplay::SubmitDisplayConfig(hwc2_config_t config) {
     DLOGE("Failed to set %d config! Error: %d", config, error);
     return HWC2::Error::BadConfig;
   }
+
+  FollowConfigResolution(current_config, config);
 
   validated_ = false;
   DLOGI("Active configuration changed to: %d", config);

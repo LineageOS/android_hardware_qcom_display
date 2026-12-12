@@ -485,6 +485,7 @@ class HWCDisplay : public DisplayEventHandler {
   void UpdateRefreshRate();
   void WaitOnPreviousFence();
   void UpdateActiveConfig();
+  void FollowConfigResolution(uint32_t old_config, uint32_t new_config);
   qService::QService *qservice_ = NULL;
   DisplayClass display_class_;
   uint32_t geometry_changes_ = GeometryChanges::kNone;
