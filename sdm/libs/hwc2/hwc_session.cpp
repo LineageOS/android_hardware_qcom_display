@@ -3398,14 +3398,29 @@ int32_t HWCSession::GetDisplayCapabilities(hwc2_device_t *device, hwc2_display_t
     DLOGE("Expected valid hwc_display");
     return HWC2_ERROR_BAD_PARAMETER;
   }
-  bool isBuiltin = (hwc_display->GetDisplayClass() == DISPLAY_CLASS_BUILTIN);
+  DisplayClass display_class = hwc_display->GetDisplayClass();
+  bool isBuiltin = (display_class == DISPLAY_CLASS_BUILTIN);
+  bool isVirtual = (display_class == DISPLAY_CLASS_VIRTUAL);
   if (!outCapabilities) {
     *outNumCapabilities = 0;
     if (isBuiltin) {
       *outNumCapabilities = 4;
+    } else if (isVirtual) {
+      *outNumCapabilities = 1;
     }
     return HWC2_ERROR_NONE;
   } else {
+    if (isVirtual) {
+      // Don't let the client bake the global color transform (e.g. Night Light) into
+      // GPU-composed frames on virtual displays (WFD, screen recording).
+      if (*outNumCapabilities >= 1) {
+        outCapabilities[0] = HWC2_DISPLAY_CAPABILITY_SKIP_CLIENT_COLOR_TRANSFORM;
+        *outNumCapabilities = 1;
+      } else {
+        *outNumCapabilities = 0;
+      }
+      return HWC2_ERROR_NONE;
+    }
     if (isBuiltin) {
       // TODO(user): Handle SKIP_CLIENT_COLOR_TRANSFORM based on DSPP availability
       uint32_t index = 0;

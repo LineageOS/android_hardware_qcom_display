@@ -55,6 +55,12 @@ class HWCDisplayVirtual : public HWCDisplay {
   virtual HWC2::Error SetColorModeWithRenderIntent(ColorMode mode, RenderIntent intent) {
     return HWC2::Error::None;
   }
+  // Writeback has no DSPP to apply the global color transform (e.g. Night Light), and we
+  // advertise SKIP_CLIENT_COLOR_TRANSFORM so the client won't apply it either. This keeps
+  // virtual display output consistent between device and GPU fallback composition.
+  virtual HWC2::Error SetColorTransform(const float *matrix, android_color_transform_t hint) {
+    return HWC2::Error::None;
+  }
   virtual HWC2::Error SetPanelLuminanceAttributes(float min_lum, float max_lum);
   HWC2::Error SetOutputBuffer(buffer_handle_t buf, int32_t release_fence);
 
