@@ -34,6 +34,24 @@
       "parentUuid": "1e443345_217fa67f",
       "revId": "bf550e51b3492524ffd1fa6b67bca145fd5b9d19",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "fab3b8fc_85d0370b",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 34740
+      },
+      "writtenOn": "2026-12-15T11:23:23Z",
+      "side": 1,
+      "message": "Adding FollowConfigResolution(current_config, config); after a successful SetActiveConfig() in SubmitDisplayConfig() fixes the issue on my Xperia 1.\n\nI\u0027ve tested switching back and forth between 1096x2560 and 1644x3840 multiple times, and everything works as expected.\n\nWould you mind if I forward-port your change to lineage-24.0-caf-sm8150 along with this fix?",
+      "parentUuid": "1306507a_265156f7",
+      "revId": "bf550e51b3492524ffd1fa6b67bca145fd5b9d19",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
