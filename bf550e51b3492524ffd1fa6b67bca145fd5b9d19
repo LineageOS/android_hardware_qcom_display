@@ -16,6 +16,24 @@
       "message": "Not tested yet",
       "revId": "bf550e51b3492524ffd1fa6b67bca145fd5b9d19",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "1306507a_265156f7",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 34740
+      },
+      "writtenOn": "2026-12-15T10:18:50Z",
+      "side": 1,
+      "message": "Tested this change on Xperia 1 (SM8150) with lineage-24.0-caf-sm8150.\n\nUnfortunately, switching from 1096x2560 to 1644x3840 still results in only the top-left portion of the screen being displayed.\n\nAccording to logcat, the resolution switch goes through HWCDisplay::SubmitDisplayConfig(), which isn\u0027t covered by this change.\n\nI previously addressed this in 518875, which was tested and confirmed working on the same device.\n\nWould it make sense to cover this path as well?",
+      "parentUuid": "1e443345_217fa67f",
+      "revId": "bf550e51b3492524ffd1fa6b67bca145fd5b9d19",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
