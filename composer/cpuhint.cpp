@@ -36,6 +36,7 @@
 
 #include <cutils/properties.h>
 #include <dlfcn.h>
+#include <mutex>
 #include <thread>
 #include <utils/debug.h>
 
