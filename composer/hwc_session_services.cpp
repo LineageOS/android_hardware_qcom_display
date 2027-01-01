@@ -1080,6 +1080,7 @@ void HWCSession::CWB::ProcessRequests() {
     HWCDisplay *hwc_display = hwc_session_->hwc_display_[node->display_type];
     Locker &locker = hwc_session_->locker_[node->display_type];
 
+    uint64_t previous_present = 0;
     // Configure cwb parameters, trigger refresh, wait for commit, get the release fence and
     // wait for fence to signal.
 
@@ -1087,6 +1088,10 @@ void HWCSession::CWB::ProcessRequests() {
     // Wait for previous commit to finish before configuring next buffer.
     {
       SEQUENCE_WAIT_SCOPE_LOCK(locker);
+      {
+        std::lock_guard<std::mutex> lock(mutex_);
+        previous_present = completed_presents_[node->display_type];
+      }
 
       error = hwc_display->SetReadbackBuffer(node->buffer, nullptr, node->cwb_config,
                                              kCWBClientExternal);
@@ -1101,14 +1106,16 @@ void HWCSession::CWB::ProcessRequests() {
       }
     }
 
-    if (error != HWC2::Error::BadDisplay) {  // Don't wait if CWB requested on powered-off display.
+    if (!status) {
       hwc_session_->callbacks_.Refresh(node->display_type);
 
       // Mutex scope
       // Wait for the signal from commit thread to retrieve the CWB release fence
       {
         std::unique_lock<std::mutex> lock(mutex_);
-        cv_.wait(lock);
+        cv_.wait(lock, [&] {
+          return completed_presents_[node->display_type] != previous_present;
+        });
       }
     }
 
@@ -1214,11 +1221,12 @@ void HWCSession::CWB::AsyncFenceWaits(CWB *cwb) {
 }
 
 void HWCSession::CWB::PresentDisplayDone(hwc2_display_t disp_id) {
-  if (disp_id == HWC_DISPLAY_VIRTUAL) {
+  if (disp_id == HWC_DISPLAY_VIRTUAL || disp_id >= HWCCallbacks::kNumDisplays) {
     return;
   }
 
   std::unique_lock<std::mutex> lock(mutex_);
+  ++completed_presents_[disp_id];
   cv_.notify_one();
 }
 

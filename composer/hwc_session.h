@@ -394,6 +394,7 @@ class HWCSession : hwc2_device_t, HWCUEventListener, public qClient::BnQClient,
     Locker fence_queue_lock_;
     std::mutex mutex_;
     std::condition_variable cv_;
+    uint64_t completed_presents_[HWCCallbacks::kNumDisplays] = {};
     HWCSession *hwc_session_ = nullptr;
   };
 
