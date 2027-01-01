@@ -1013,13 +1013,18 @@ int HWCSession::DisplayConfigImpl::SetCWBOutputBuffer(uint32_t disp_id,
   DLOGI("CWB config passed by cwb_client : tappoint %d  CWB_ROI : (%f %f %f %f)",
         cwb_config.tap_point, roi.left, roi.top, roi.right, roi.bottom);
 
-  return hwc_session_->cwb_.PostBuffer(callback_, cwb_config, native_handle_clone(buffer),
-                                       disp_type);
+  return hwc_session_->cwb_.PostBuffer(
+      [weak = callback_](int32_t status, const native_handle_t *output) {
+        if (auto callback = weak.lock()) callback->NotifyCWBBufferDone(status, output);
+      },
+      cwb_config, native_handle_clone(buffer), disp_type);
 }
 
-int32_t HWCSession::CWB::PostBuffer(std::weak_ptr<DisplayConfig::ConfigCallback> callback,
+int32_t HWCSession::CWB::PostBuffer(Notify callback,
                                     const CwbConfig &cwb_config, const native_handle_t *buffer,
                                     hwc2_display_t display_type) {
+  if (!buffer) return -EINVAL;
+
   SCOPE_LOCK(queue_lock_);
 
   // Ensure that async task runs only until all queued CWB requests have been fulfilled.
@@ -1038,7 +1043,7 @@ int32_t HWCSession::CWB::PostBuffer(std::weak_ptr<DisplayConfig::ConfigCallback>
     }
   }
 
-  shared_ptr<QueueNode> node(new QueueNode(callback, cwb_config, buffer, display_type));
+  shared_ptr<QueueNode> node(new QueueNode(std::move(callback), cwb_config, buffer, display_type));
   queue_.push(node);
 
   if (post_future) {
@@ -1196,11 +1201,8 @@ void HWCSession::CWB::PerformFenceWaits() {
 
 void HWCSession::CWB::NotifyCWBStatus(int status, shared_ptr<QueueNode> cwb_node) {
   // Notify client about buffer status and erase the node from pending request queue.
-  std::shared_ptr<DisplayConfig::ConfigCallback> callback = cwb_node->callback.lock();
-  if (callback) {
-    DLOGI("Notify the client about buffer status %d.", status);
-    callback->NotifyCWBBufferDone(status, cwb_node->buffer);
-  }
+  DLOGI("Notify the client about buffer status %d.", status);
+  cwb_node->callback(status, cwb_node->buffer);
 }
 
 void HWCSession::CWB::AsyncTask(CWB *cwb) {

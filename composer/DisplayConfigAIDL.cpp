@@ -816,8 +816,8 @@ ScopedAStatus
     DisplayConfigAIDL::setCWBOutputBuffer(const std::shared_ptr<IDisplayConfigCallback>& callback,
                                           int32_t dispId, const Rect& rect, bool postProcessed,
                                           const NativeHandle& buffer) {
-  if (!callback_.lock()) {
-    ALOGE("%s: Callback_ has not yet been initialized.", __FUNCTION__);
+  if (!callback) {
+    ALOGE("%s: No CWB completion callback.", __FUNCTION__);
     return ScopedAStatus(AStatus_fromExceptionCode(EX_ILLEGAL_ARGUMENT));
   }
 
@@ -867,10 +867,17 @@ ScopedAStatus
   ALOGI("CWB config passed by cwb_client : tappoint %d  CWB_ROI : (%f %f %f %f)",
         cwb_config.tap_point, roi.left, roi.top, roi.right, roi.bottom);
 
-  // TODO(user): Convert NativeHandle to native_handle_t, call PostBuffer
-  hwc_session_->cwb_.PostBuffer(callback_, cwb_config, ::android::dupFromAidl(buffer), disp_type);
-
-  return ScopedAStatus::ok();
+  auto *handle = ::android::dupFromAidl(buffer);
+  if (!handle) {
+    return ScopedAStatus::fromExceptionCode(EX_ILLEGAL_ARGUMENT);
+  }
+  const int ret = hwc_session_->cwb_.PostBuffer(
+      [callback](int32_t status, const native_handle_t *output) {
+        callback->notifyCWBBufferDone(status, ::android::dupToAidl(output));
+      },
+      cwb_config, handle, disp_type);
+  return ret == 0 ? ScopedAStatus::ok()
+                  : ScopedAStatus::fromServiceSpecificError(ret);
 }
 
 ScopedAStatus DisplayConfigAIDL::setCameraSmoothInfo(CameraSmoothOp op, int32_t fps) {

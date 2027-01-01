@@ -42,6 +42,7 @@
 #include <vector>
 #include <queue>
 #include <utility>
+#include <functional>
 #include <future>   // NOLINT
 #include <map>
 #include <unordered_map>
@@ -352,16 +353,16 @@ class HWCSession : hwc2_device_t, HWCUEventListener, public qClient::BnQClient,
     explicit CWB(HWCSession *hwc_session) : hwc_session_(hwc_session) { }
     void PresentDisplayDone(hwc2_display_t disp_id);
 
-    int32_t PostBuffer(std::weak_ptr<DisplayConfig::ConfigCallback> callback,
-                       const CwbConfig &cwb_config, const native_handle_t *buffer,
+    using Notify = std::function<void(int32_t, const native_handle_t *)>;
+    int32_t PostBuffer(Notify callback, const CwbConfig &cwb_config, const native_handle_t *buffer,
                        hwc2_display_t display_type);
     bool IsCwbActiveOnDisplay(hwc2_display_t disp_type);
 
    private:
     struct QueueNode {
-      QueueNode(std::weak_ptr<DisplayConfig::ConfigCallback> cb, const CwbConfig &cwb_conf,
+      QueueNode(Notify cb, const CwbConfig &cwb_conf,
                 const hidl_handle &buf, hwc2_display_t disp_type)
-          : callback(cb), cwb_config(cwb_conf), buffer(buf), display_type(disp_type) {}
+          : callback(std::move(cb)), cwb_config(cwb_conf), buffer(buf), display_type(disp_type) {}
 
       ~QueueNode() {
         if (!buffer) {
@@ -372,7 +373,7 @@ class HWCSession : hwc2_device_t, HWCUEventListener, public qClient::BnQClient,
         native_handle_delete(const_cast<native_handle_t *>(buffer));
       }
 
-      std::weak_ptr<DisplayConfig::ConfigCallback> callback;
+      Notify callback;
       CwbConfig cwb_config = {};
       const native_handle_t *buffer;
       hwc2_display_t display_type;
