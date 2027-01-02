@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "270788f8_02ea28d5",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 16185
+      },
+      "writtenOn": "2027-01-02T01:31:53Z",
+      "side": 1,
+      "message": "can\u0027t find any better commit for it, we diverged a bit, sm8750/sm8650 don\u0027t need this.",
+      "revId": "8278c7a3b6e3ddfa1ff426547d62e762611023da",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
