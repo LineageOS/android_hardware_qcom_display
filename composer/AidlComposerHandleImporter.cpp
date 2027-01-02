@@ -25,6 +25,7 @@
  */
 
 #include <log/log.h>
+#include <algorithm>
 
 #include "AidlComposerHandleImporter.h"
 #include <cutils/properties.h>
