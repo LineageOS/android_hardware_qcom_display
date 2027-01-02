@@ -4,6 +4,7 @@
  */
 
 #include <cutils/properties.h>
+#include <stdlib.h>
 
 #include "gr_snap_debugger.h"
 
